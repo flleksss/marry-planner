@@ -1,7 +1,22 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Свадебный планер</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f5f0;color:#342e32;font:16px system-ui}main,header,nav{max-width:670px;margin:auto;padding:16px}header{font:italic 24px Georgia;color:#664655;border-bottom:1px solid #dcd0ca}header small{float:right;font:14px system-ui;padding-top:5px}h1,h2{font-family:Georgia;font-weight:400}h1{font-size:34px;margin:12px 0 20px}h2{font-size:23px}button,input,select,textarea{font:inherit;border:1px solid #d7cac4;background:white;border-radius:12px;padding:10px;color:inherit}button{cursor:pointer}nav{display:flex;gap:6px;overflow:auto;position:sticky;top:0;background:#f8f5f0;z-index:1}nav button{white-space:nowrap}button.active,.primary,.hero{background:#634653;color:white}.hero{padding:24px;border-radius:18px;text-align:left;width:100%}.hero strong{display:block;font:39px Georgia;margin-top:8px}.row{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;margin:5px 0;padding:13px 15px;border:0;background:#fff}.row span{min-width:0}.row small,small{display:block;color:#71666a}.row b{white-space:nowrap;font-size:14px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.card{background:#eee8e0;padding:16px;border-radius:15px;margin:10px 0}dialog{border:none;border-radius:18px;width:min(94vw,440px);max-height:88vh;color:inherit;padding:22px}dialog::backdrop{background:#30212d65}label{display:block;margin:12px 0}label input,label select,label textarea,#search{display:block;width:100%;margin-top:5px}#notice{color:#963d42}#close{float:right}.map{position:relative;height:330px;background:#eae4d7;border-radius:18px}.table{position:absolute;background:#648175;color:white;border:0;border-radius:30px;touch-action:none;padding:9px}p{line-height:1.45}
-html{color-scheme:light}dialog{background:#fffcf8;color:#30252b;color-scheme:light}dialog label,dialog h2{color:#30252b}dialog input,dialog select,dialog textarea{background:#fff;color:#30252b}dialog .primary{position:sticky;bottom:0;width:100%;margin-top:8px}.map .head{background:#774c60}.table{max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #99673f}nav{scrollbar-color:#b9a2aa #f3ece8;scrollbar-width:thin;padding-bottom:8px}nav::-webkit-scrollbar{height:5px}nav::-webkit-scrollbar-track{background:#f3ece8;border-radius:20px}nav::-webkit-scrollbar-thumb{background:#b9a2aa;border-radius:20px}dialog [role=alert]:empty{display:none}label[hidden]{display:none}button.danger{margin:12px 0 0;color:#7a2c39;background:#fff2f1;border-color:#d6a5a9}</style><script src="config.js"></script><script src="https://telegram.org/js/telegram-web-app.js"></script>
+html{color-scheme:light}dialog{background:#fffcf8;color:#30252b;color-scheme:light}dialog label,dialog h2{color:#30252b}dialog input,dialog select,dialog textarea{background:#fff;color:#30252b}dialog .primary{position:sticky;bottom:0;width:100%;margin-top:8px}.map .head{background:#774c60}.table{max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #99673f}nav{scrollbar-color:#b9a2aa #f3ece8;scrollbar-width:thin;padding-bottom:8px}nav::-webkit-scrollbar{height:5px}nav::-webkit-scrollbar-track{background:#f3ece8;border-radius:20px}nav::-webkit-scrollbar-thumb{background:#b9a2aa;border-radius:20px}dialog [role=alert]:empty{display:none}label[hidden]{display:none}button.danger{margin:12px 0 0;color:#7a2c39;background:#fff2f1;border-color:#d6a5a9}[data-wedding-theme] body,[data-wedding-theme] nav{background:var(--wed-base);color:var(--wed-ink)}
+[data-wedding-theme] header,[data-wedding-theme] small{color:inherit}
+[data-wedding-theme] header,[data-wedding-theme] button,[data-wedding-theme] input,[data-wedding-theme] select,[data-wedding-theme] textarea{border-color:var(--wed-border)}
+[data-wedding-theme] :is(button,input,select,textarea,.row,dialog){background:var(--wed-paper);color:var(--wed-onpaper)}
+[data-wedding-theme] dialog :is(label,h2){color:var(--wed-onpaper)}
+[data-wedding-theme] .row small{color:var(--wed-onpaper)}
+[data-wedding-theme] :is(button.active,.primary,.hero,.table,.map .head){background:var(--wed-accent);color:var(--wed-onaccent)}
+[data-wedding-theme] .card{background:var(--wed-card);color:var(--wed-oncard)}
+[data-wedding-theme] .map{background:var(--wed-map)}
+[data-wedding-theme] nav{scrollbar-color:var(--wed-thumb) var(--wed-base)}
+[data-wedding-theme] nav::-webkit-scrollbar-thumb{background:var(--wed-thumb)}
+[data-wedding-theme] nav::-webkit-scrollbar-track{background:var(--wed-base)}
+[data-wedding-theme] button.danger{background:#fff2f1;color:#7a2c39}
+.palette-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px}.palette-grid button{display:flex;align-items:center;text-align:left;gap:8px;font-size:14px}.palette-grid i{width:24px;height:20px;flex:none;border-radius:6px;border:1px solid #8886}.palette-grid [aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}
+.color-fields{display:flex;gap:12px}.color-fields label{flex:1}.color-fields input{height:42px;width:100%;padding:3px}.palette-preview{height:40px;padding:8px;border-radius:10px;border:1px solid #8886}.palette-preview span{display:block;width:40%;height:100%;border-radius:8px}
+</style><script src="config.js"></script><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <header>Свадебный планер</header><nav></nav><main><p id="notice"></p><section id="screen"></section></main>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><article></article></dialog>
 <script>
@@ -11,6 +26,63 @@ const $=q=>document.querySelector(q),esc=v=>String(v??'').replace(/[&<>"']/g,c=>
 const tabs=['Старт','Гости','Подрядчики','Задачи','Итоги','Рассадка','День свадьбы','Доп. информация'];
 const defaults={firstName:'',secondName:'',city:'',venue:'',date:'',time:''};
 function settings(){return {...defaults,...s.settings}}
+const weddingPalettes = [
+  ['Исходная', '#f8f5f0', '#634653'],
+  ['Шалфейная', '#f1f0e7', '#58694f'],
+  ['Песочно-голубая', '#f2ece1', '#546c7e'],
+  ['Пыльная сирень', '#f3edf3', '#755e7c'],
+  ['Тёплый беж', '#f5ede1', '#80654f']
+];
+function applyWeddingTheme(theme) {
+  const root=document.documentElement;
+  const valid=theme && [theme.base,theme.accent].every(c=>/^#[0-9a-f]{6}$/i.test(c));
+  root.toggleAttribute('data-wedding-theme',!!valid);
+  if(!valid)return;
+  const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  const mix=(a,b,k)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*k).toString(16).padStart(2,'0')).join('');
+  function ink(color){
+    const l=rgb(color).map(x=>x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);
+    return 0.2126*l[0]+0.7152*l[1]+0.0722*l[2]>0.179?'#000000':'#ffffff';
+  }
+  const base=theme.base,accent=theme.accent,paper=mix(base,'#ffffff',0.84);
+  const card=mix(base,accent,0.12),map=mix(base,accent,0.18);
+  const values={base,accent,paper,card,map,border:mix(base,accent,.32),
+    thumb:mix(base,accent,.55),ink:ink(base),onpaper:ink(paper),oncard:ink(card),onaccent:ink(accent)};
+  for(const [key,value] of Object.entries(values))root.style.setProperty('--wed-'+key,value);
+}
+function chooseWeddingTheme(){
+  const panel=pop('Цвета интерфейса');
+  const current=settings().theme||{};
+  const group=html('div','',panel);group.className='palette-grid';
+  const fields=html('div','',panel);fields.className='color-fields';
+  function picker(label,value){
+    const holder=html('label',label,fields);
+    const input=document.createElement('input');input.type='color';input.value=value;
+    holder.append(input);return input;
+  }
+  const [,base0,accent0]=weddingPalettes[0];
+  const base=picker('Фон',current.base||base0),accent=picker('Акцент',current.accent||accent0);
+  const preview=html('div','',panel);preview.className='palette-preview';
+  let buttons=[];
+  function selected(){return weddingPalettes.findIndex(([,b,a])=>b===base.value && a===accent.value)}
+  function refresh(){
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected())));
+    preview.style.backgroundColor=base.value;preview.firstChild.style.backgroundColor=accent.value;
+  }
+  preview.setAttribute('aria-label','Предпросмотр фона и акцента');preview.append(document.createElement('span'));
+  for(const [label,b,a] of weddingPalettes){
+    const button=action(label,()=>{base.value=b;accent.value=a;refresh()});
+    const swatch=document.createElement('i');swatch.style.background='linear-gradient(90deg,'+b+' 50%,'+a+' 50%)';
+    button.prepend(swatch);group.append(button);buttons.push(button);
+  }
+  base.oninput=accent.oninput=refresh;refresh();
+  panel.append(action('Сохранить',()=>change(()=>{
+    s.settings={...s.settings};
+    if(selected()===0)delete s.settings.theme;
+    else s.settings.theme={base:base.value,accent:accent.value};
+  }),'primary'));
+}
+
 function layout(){let list=s.layout??Array.from({length:6},(_,i)=>({n:i+1,x:i%2?66:12,y:8+Math.floor(i/2)*30}));return list.some(t=>t.n===0)?list:[{n:0,title:'Президиум',x:38,y:2},...list]}
 const tableName=t=>t.title||(t.n===0?'Президиум':'Стол '+t.n);
 function tableLabel(g){return tableName(layout().find(t=>String(t.n)===String(g.table))||{title:g.table?'Стол '+g.table:'Стол —'})}
@@ -81,7 +153,7 @@ function card(v){let el=pop(v.name);html('p',esc(v.service)+' · '+money(v.total
 function task(t={}){form('Задача',[['name','Что сделать',t.name,'text',1],['due','Срок',t.due,'date'],['owner','Кто занимается',t.owner||'',[['','Пока никто'],['Жених',settings().firstName],['Невеста',settings().secondName],'Оба','Родители','Координатор','Другое']],['note','Комментарий',t.note]],f=>{if(!t.id)s.tasks.push(t={id:id(),status:'Не начато'});Object.assign(t,f)});if(t.id)deleteButton('Удалить задачу','Удалить задачу?',t.name,()=>{s.tasks=s.tasks.filter(x=>x.id!==t.id)})}
 function eventForm(t={}){form('День свадьбы',[['name','Этап',t.name,'text',1],['time','Время',(t.time||'').slice(0,5),'time'],['place','Место',t.place],['detail','Что происходит',t.detail],['owner','Ответственный',t.owner],['contact','Контакт',t.contact],['note','Примечание',t.note]],f=>{if(!t.id)s.day.push(t={id:id()});Object.assign(t,f)});if(t.id)deleteButton('Удалить этап','Удалить этап?',t.name,()=>{s.day=s.day.filter(x=>x.id!==t.id)})}
 function add(){let el=pop('Что добавить?');for(let [k,f] of [['Гость',guest],['Подрядчик',vendor],['Платёж',payment],['Задача',task]])el.append(action(k,()=>f(),'row'))}
-function render(){let cfg=settings();document.querySelector('header').innerHTML=esc(cfg.firstName+' & '+cfg.secondName)+'<small>'+esc(date(cfg.date))+'</small>';let nav=$('nav');nav.replaceChildren(...tabs.map(t=>action(sectionName(t),()=>go(t),t===tab?'active':'')));let el=$('#screen');el.replaceChildren();html('h1',esc(tab==='Старт'&&sectionName(tab)===tab?'Наша свадьба':sectionName(tab)),el);
+function render(){let cfg=settings();applyWeddingTheme(cfg.theme);document.querySelector('header').innerHTML=esc(cfg.firstName+' & '+cfg.secondName)+'<small>'+esc(date(cfg.date))+'</small>';let nav=$('nav');nav.replaceChildren(...tabs.map(t=>action(sectionName(t),()=>go(t),t===tab?'active':'')));let el=$('#screen');el.replaceChildren();html('h1',esc(tab==='Старт'&&sectionName(tab)===tab?'Наша свадьба':sectionName(tab)),el);
 let booked=s.vendors.filter(v=>v.booked),plans=s.vendors.filter(v=>!v.booked),sum=vs=>vs.reduce((a,v)=>a+due(v),0);
 if(tab==='Старт'){let h=action('',()=>go('Итоги'),'hero');h.innerHTML='Уже оплачено<strong>'+money(paidTotal())+'</strong>';el.append(h);
  const total=vs=>vs.reduce((n,v)=>n+v.total,0),agreed=total(booked),planned=total(plans);
@@ -99,6 +171,7 @@ if(tab==='Доп. информация'){
  let fields=[['firstName','Имя первого партнёра','text'],['secondName','Имя второго партнёра','text'],['date','Дата свадьбы','date'],['time','Время начала','time'],['city','Город','text'],['venue','Площадка или зал','text']];
  for(let [key,label] of fields)html('p','<small>'+esc(label)+'</small>'+esc(key==='date'?date(cfg[key]):cfg[key]),el);
  el.append(action('Изменить данные',()=>form('Данные свадьбы',fields.map(([k,l,t])=>[k,l,cfg[k],t,true]),v=>s.settings={...s.settings,...v}),'primary'));el.append(action('Названия разделов',()=>form('Названия разделов',tabs.map((key,i)=>['tab'+i,key,sectionName(key),'text',true]),v=>{let labels=tabs.map((_,i)=>v['tab'+i].trim());if(labels.some(n=>!n)||new Set(labels).size!==tabs.length)throw Error('Введите разные названия для всех разделов.');s.settings={...s.settings,sectionNames:Object.fromEntries(tabs.map((key,i)=>[key,labels[i]]))}})))
+ el.append(action('Цвета интерфейса',chooseWeddingTheme));
 }
 if(tab==='Рассадка'){let items=layout(),m=html('div','',el);m.className='map';
  function manage(t){let a=pop(tableName(t));let gs=s.guests.filter(g=>g.table!==''&&g.table!=null&&String(g.table)===String(t.n));
