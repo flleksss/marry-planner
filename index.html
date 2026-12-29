@@ -1,0 +1,118 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Свадебный планер</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f5f0;color:#342e32;font:16px system-ui}main,header,nav{max-width:670px;margin:auto;padding:16px}header{font:italic 24px Georgia;color:#664655;border-bottom:1px solid #dcd0ca}header small{float:right;font:14px system-ui;padding-top:5px}h1,h2{font-family:Georgia;font-weight:400}h1{font-size:34px;margin:12px 0 20px}h2{font-size:23px}button,input,select,textarea{font:inherit;border:1px solid #d7cac4;background:white;border-radius:12px;padding:10px;color:inherit}button{cursor:pointer}nav{display:flex;gap:6px;overflow:auto;position:sticky;top:0;background:#f8f5f0;z-index:1}nav button{white-space:nowrap}button.active,.primary,.hero{background:#634653;color:white}.hero{padding:24px;border-radius:18px;text-align:left;width:100%}.hero strong{display:block;font:39px Georgia;margin-top:8px}.row{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;margin:5px 0;padding:13px 15px;border:0;background:#fff}.row span{min-width:0}.row small,small{display:block;color:#71666a}.row b{white-space:nowrap;font-size:14px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.card{background:#eee8e0;padding:16px;border-radius:15px;margin:10px 0}dialog{border:none;border-radius:18px;width:min(94vw,440px);max-height:88vh;color:inherit;padding:22px}dialog::backdrop{background:#30212d65}label{display:block;margin:12px 0}label input,label select,label textarea,#search{display:block;width:100%;margin-top:5px}#notice{color:#963d42}#close{float:right}.map{position:relative;height:330px;background:#eae4d7;border-radius:18px}.table{position:absolute;background:#648175;color:white;border:0;border-radius:30px;touch-action:none;padding:9px}p{line-height:1.45}
+html{color-scheme:light}dialog{background:#fffcf8;color:#30252b;color-scheme:light}dialog label,dialog h2{color:#30252b}dialog input,dialog select,dialog textarea{background:#fff;color:#30252b}dialog .primary{position:sticky;bottom:0;width:100%;margin-top:8px}.map .head{background:#774c60}.table{max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #99673f}nav{scrollbar-color:#b9a2aa #f3ece8;scrollbar-width:thin;padding-bottom:8px}nav::-webkit-scrollbar{height:5px}nav::-webkit-scrollbar-track{background:#f3ece8;border-radius:20px}nav::-webkit-scrollbar-thumb{background:#b9a2aa;border-radius:20px}dialog [role=alert]:empty{display:none}label[hidden]{display:none}button.danger{margin:12px 0 0;color:#7a2c39;background:#fff2f1;border-color:#d6a5a9}</style><script src="config.js"></script><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<header>Свадебный планер</header><nav></nav><main><p id="notice"></p><section id="screen"></section></main>
+<dialog id="modal"><button id="close" aria-label="Закрыть">×</button><article></article></dialog>
+<script>
+const demo=false, api='/api', tg=window.Telegram?.WebApp;
+let s,rev=0,tab='Старт',search='',busy=false;
+const $=q=>document.querySelector(q),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=v=>Number(v).toLocaleString('ru-RU')+' ₽',date=v=>v?v.split('-').reverse().join('.'):'',name=g=>[g.first,g.last].filter(Boolean).join(' '),id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),today=()=>new Date().toLocaleDateString('sv-SE'), paid=v=>s.payments.filter(p=>p.vendor===v.id&&p.status==='Оплачено').reduce((n,p)=>n+p.amount,0),due=v=>Math.max(0,v.total-paid(v));
+const tabs=['Старт','Гости','Подрядчики','Задачи','Итоги','Рассадка','День свадьбы','Доп. информация'];
+const defaults={firstName:'',secondName:'',city:'',venue:'',date:'',time:''};
+function settings(){return {...defaults,...s.settings}}
+function layout(){let list=s.layout??Array.from({length:6},(_,i)=>({n:i+1,x:i%2?66:12,y:8+Math.floor(i/2)*30}));return list.some(t=>t.n===0)?list:[{n:0,title:'Президиум',x:38,y:2},...list]}
+const tableName=t=>t.title||(t.n===0?'Президиум':'Стол '+t.n);
+function tableLabel(g){return tableName(layout().find(t=>String(t.n)===String(g.table))||{title:g.table?'Стол '+g.table:'Стол —'})}
+function confirmedGuests(){return s.guests.filter(g=>g.answer==='Да'&&s.guests.find(p=>p.id===g.parent)?.answer!=='Нет').length}
+function sectionName(key){return s.settings?.sectionNames?.[key]||key}
+function action(text,fn,cls=''){let b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=fn;return b}
+function html(tag,str,parent){let e=document.createElement(tag);e.innerHTML=str;parent.append(e);return e}
+function row(parent,title,sub,right,fn){let b=action('',fn,'row');b.innerHTML='<span>'+esc(title)+'<small>'+esc(sub)+'</small></span><b>'+esc(right)+'</b>';parent.append(b)}
+function pop(title){let a=$('article');a.replaceChildren();html('h2',esc(title),a);if(!modal.open)modal.showModal();return a}
+closeBtn();function closeBtn(){$('#close').onclick=()=>modal.close()}
+function form(title,fields,done){let a=pop(title),f=html('form','',a);for(let [key,label,val,opts,req] of fields){let l=html('label',title==='Названия разделов'?'':esc(label),f),e=document.createElement(Array.isArray(opts)?'select':'input');e.name=key;e.setAttribute("aria-label",label);if(Array.isArray(opts)){for(let op of opts){let [v,t]=Array.isArray(op)?op:[op,op];e.add(new Option(t,v))}}else {e.type=opts||'text';if(e.type==='number'){e.min=0;e.step='0.01'}}e.value=val??'';e.required=!!req;l.append(e)}
+ let error=html('p','',f);error.setAttribute('role','alert');error.style.color='#80223c';
+ async function save(){if(busy)return;
+ for(let field of f.elements){if(field.validity&&!field.validity.valid){error.textContent=field.getAttribute('aria-label')+' — '+field.validationMessage;field.focus();return}}
+ error.textContent='';let vals=Object.fromEntries(fields.map(([key])=>[key,f.elements.namedItem(key).value]));
+ await change(()=>done(vals),message=>error.textContent=message)}
+ let b=action('Сохранить',save,'primary');b.type='button';f.append(b);
+ f.addEventListener('submit',ev=>{ev.preventDefault();save()});f.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();save()}})}
+async function remote(payload){
+ if(!tg?.initData)throw Error('Откройте планер кнопкой в личном чате бота.');
+ const url=window.PLANNER_ENDPOINT;
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url))throw Error('Заполните адрес /exec в config.js.');
+ let response=await fetch(url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...payload,auth:tg.initData})});
+ if(!response.ok)throw Error('Сервис временно недоступен.');
+ let data=await response.json();if(data.error)throw Error(data.error);return data
+}
+async function read(){return remote({op:'read'})}
+async function change(fn,onError=alert){if(busy)return;let old=JSON.parse(JSON.stringify(s));busy=true;try{try{fn()}catch(e){onError(e.message);return}if(demo){try{localStorage.setItem('wedding-preview-v1',JSON.stringify(s))}catch{$('#notice').textContent='Хранилище браузера недоступно · изменения сохраняются только до закрытия страницы'}}else{let data=await remote({op:'save',rev,state:s});rev=data.rev;s=data.state}modal.close();render()}catch(e){s=old;alert(e.message);if(!demo){try{let d=await read();rev=d.rev;s=d.state}catch{}modal.close();render()}}finally{busy=false}}
+function go(t){tab=t;search='';render()}
+function confirmRemoval(title,message,remove){
+ const article=$('article'),previous=Array.from(article.childNodes);
+ const a=pop(title);html('p',esc(message),a);
+ a.append(action('Отмена',()=>a.replaceChildren(...previous)),action('Да, удалить',()=>change(remove),'danger'));
+}
+function deleteButton(label,title,body,remove){
+ $('article').append(action(label,()=>confirmRemoval(title,body,remove),'danger'));
+}
+function guest(g={}){let parents=s.guests.filter(p=>p.id!==g.id&&!p.parent);let hasChildren=!!g.id&&s.guests.some(p=>p.parent===g.id);form('Гость',[
+ ['first','Имя',g.first,'text'],['last','Фамилия',g.last],['parent','Чей +1',g.parent||'',[['','Основной гость'],...(hasChildren?[]:parents.map(p=>[p.id,name(p)]))]],['answer','Ответ',g.answer||'',['','Да','Нет','Под вопросом','Нет ответа']],['table','Стол',String(g.table||''),[['','Пока без стола'],...layout().map(t=>[String(t.n),tableName(t)])]],['meal','Питание',g.meal],['diet','Пожелания',g.diet],['contact','Контакт',g.contact],['note','Заметка',g.note]],v=>{if(!v.first.trim()){let parent=s.guests.find(p=>p.id===v.parent);if(!parent)throw Error('Введите имя или выберите, чей это +1.');v.first='Гость +1'}if(g.id)Object.assign(g,v);else s.guests.push({...v,id:id()})});
+ if(g.id)deleteButton('Удалить гостя','Удалить гостя?',name(g)+(hasChildren?' будет удалён. Связанные гости +1 останутся в списке как самостоятельные гости.':' будет удалён из списка и рассадки.'),()=>{s.guests=s.guests.filter(x=>x.id!==g.id);for(let companion of s.guests)if(companion.parent===g.id)companion.parent=''})
+}
+function vendor(v={}){form('Подрядчик или покупка',[['name','Кому платим',v.name,'text',1],['service','Услуга или покупка',v.service,'text',1],['total','Полная стоимость, ₽',v.total,'number',1],['booked','Состояние',v.booked===false?'plan':'book',[['book','Договорились'],['plan','В планах без брони']]],['contact','Контакт',v.contact],['terms','Что входит',v.terms],...(!v.id?[['advance','Уже внесённый аванс, ₽','','number'],['date','Дата аванса',today(),'date']]:[])],x=>{let {advance,date,...f}=x;if(+f.total<(v.id?paid(v):+advance||0))throw Error('Полная стоимость меньше внесённой суммы.');Object.assign(v,f,{id:v.id||id(),booked:f.booked==='book',total:+f.total});if(!s.vendors.includes(v))s.vendors.push(v);if(+advance)s.payments.push({id:id(),vendor:v.id,amount:+advance,date:date||today(),status:'Оплачено',detail:'Аванс'})})}
+const paidTotal=()=>s.payments.reduce((n,p)=>n+(p.status==='Оплачено'?p.amount:0),0);
+const standaloneTotal=()=>s.payments.reduce((n,p)=>n+(!p.vendor&&p.status==='Оплачено'?p.amount:0),0);
+function payment(v,p){
+ let selected=p?(p.vendor||'single'):(v?.id||'single');
+ form(p?'Изменить перевод':'Добавить платёж',[
+ ['vendor','Кому',selected,[['single','Разовый платёж'],...s.vendors.map(z=>[z.id,z.name])],1],
+ ['recipient','Получатель',p?.recipient||''],['amount','Сумма, ₽',p?.amount,'number',1],
+ ['date','Дата перевода',p?.date||today(),'date',1],['detail','За что',p?.detail]],f=>{
+ let single=f.vendor==='single';if(!(Number(f.amount)>0))throw Error('Введите сумму больше нуля.');
+ if(single&&!f.recipient.trim())throw Error('Введите имя получателя или название магазина.');
+ if(!single&&!s.vendors.find(z=>z.id===f.vendor)?.booked)throw Error('Сначала отметьте договорённость в карточке.');
+ if(!p)s.payments.push(p={id:id()});Object.assign(p,f,{vendor:single?'':f.vendor,recipient:single?f.recipient.trim():'',amount:Number(f.amount),status:'Оплачено'})});
+ let picker=$('article [name=vendor]'),recipient=$('article [name=recipient]');
+ function sync(){let single=picker.value==='single';recipient.closest('label').hidden=!single;recipient.required=single}
+ picker.addEventListener('change',sync);sync()
+}
+function removeVendor(v){
+ let count=s.payments.filter(p=>p.vendor===v.id&&p.status==='Оплачено').length;
+ confirmRemoval('Удалить подрядчика?',v.name+'. '+(count?'Проведённые платежи останутся в истории. ':'')+'Неоплаченные планы по этой карточке будут сняты.',()=>{s.payments=s.payments.filter(p=>p.vendor!==v.id||p.status==='Оплачено');
+ for(let p of s.payments)if(p.vendor===v.id){p.recipient=v.name;p.vendor=''}
+ s.vendors=s.vendors.filter(z=>z.id!==v.id)})
+}
+function transferTitle(p,preferRole){const v=s.vendors.find(v=>v.id===p.vendor);return (preferRole&&v?.service?.trim())||v?.name||p.recipient}
+function transfers(el,arr,preferRole=false){arr.filter(p=>p.status==='Оплачено').sort((a,b)=>b.date.localeCompare(a.date)).forEach(p=>row(el,transferTitle(p,preferRole),date(p.date)+' · '+(p.detail||'Перевод'),money(p.amount),()=>payment(null,p)))}
+function card(v){let el=pop(v.name);html('p',esc(v.service)+' · '+money(v.total),el);html('div','Оплачено '+money(paid(v))+'<br><strong>'+(v.booked?'Осталось оплатить':'В планах')+' '+money(due(v))+'</strong>',el).className='card';if(v.contact||v.terms)html('p',esc([v.contact,v.terms].filter(Boolean).join(' · ')),el);el.append(action('Изменить',()=>vendor(v)),action('Добавить платёж',()=>payment(v)),action('Удалить подрядчика',()=>removeVendor(v)));transfers(el,s.payments.filter(p=>p.vendor===v.id))}
+function task(t={}){form('Задача',[['name','Что сделать',t.name,'text',1],['due','Срок',t.due,'date'],['owner','Кто занимается',t.owner||'',[['','Пока никто'],['Жених',settings().firstName],['Невеста',settings().secondName],'Оба','Родители','Координатор','Другое']],['note','Комментарий',t.note]],f=>{if(!t.id)s.tasks.push(t={id:id(),status:'Не начато'});Object.assign(t,f)});if(t.id)deleteButton('Удалить задачу','Удалить задачу?',t.name,()=>{s.tasks=s.tasks.filter(x=>x.id!==t.id)})}
+function eventForm(t={}){form('День свадьбы',[['name','Этап',t.name,'text',1],['time','Время',(t.time||'').slice(0,5),'time'],['place','Место',t.place],['detail','Что происходит',t.detail],['owner','Ответственный',t.owner],['contact','Контакт',t.contact],['note','Примечание',t.note]],f=>{if(!t.id)s.day.push(t={id:id()});Object.assign(t,f)});if(t.id)deleteButton('Удалить этап','Удалить этап?',t.name,()=>{s.day=s.day.filter(x=>x.id!==t.id)})}
+function add(){let el=pop('Что добавить?');for(let [k,f] of [['Гость',guest],['Подрядчик',vendor],['Платёж',payment],['Задача',task]])el.append(action(k,()=>f(),'row'))}
+function render(){let cfg=settings();document.querySelector('header').innerHTML=esc(cfg.firstName+' & '+cfg.secondName)+'<small>'+esc(date(cfg.date))+'</small>';let nav=$('nav');nav.replaceChildren(...tabs.map(t=>action(sectionName(t),()=>go(t),t===tab?'active':'')));let el=$('#screen');el.replaceChildren();html('h1',esc(tab==='Старт'&&sectionName(tab)===tab?'Наша свадьба':sectionName(tab)),el);
+let booked=s.vendors.filter(v=>v.booked),plans=s.vendors.filter(v=>!v.booked),sum=vs=>vs.reduce((a,v)=>a+due(v),0);
+if(tab==='Старт'){let h=action('',()=>go('Итоги'),'hero');h.innerHTML='Уже оплачено<strong>'+money(paidTotal())+'</strong>';el.append(h);
+ const total=vs=>vs.reduce((n,v)=>n+v.total,0),agreed=total(booked),planned=total(plans);
+ function breakdown(title,vs,amount){let a=pop(title);vs.filter(v=>amount(v)>0).forEach(v=>row(a,v.name,v.service,money(amount(v)),()=>card(v)))}
+ row(el,'Всего по договорённостям','',money(agreed),()=>breakdown('Все договорённости',booked,v=>v.total));
+ row(el,'Осталось по договорённостям','',money(sum(booked)),()=>breakdown('Осталось оплатить',booked,due));
+ row(el,'В планах без брони','',money(planned),()=>breakdown('В планах без брони',plans,v=>v.total));
+ html('div','Всего с учётом планов <strong>'+money(agreed+planned+standaloneTotal())+'</strong>',el).className='card';let act=html('div','',el);act.className='actions';act.append(action('＋ Добавить',add,'primary'),action('Внести платёж',()=>payment()));html('p',esc([date(cfg.date),cfg.city].filter(Boolean).join(' · '))+'<br>'+esc([cfg.venue,cfg.time].filter(Boolean).join(' · ')),el);row(el,sectionName('Гости'),'Подтвердили участие: '+confirmedGuests(),'Всего: '+s.guests.length,()=>go('Гости'));row(el,sectionName('Задачи'),'Открытые',s.tasks.filter(t=>t.status!=='Готово').length,()=>go('Задачи'))}
+if(tab==='Гости'){el.append(action('＋ Гость',()=>guest()));let inp=html('input','',el);inp.id='search';inp.placeholder='Найти по имени';inp.value=search;let list=html('div','',el);function show(){list.replaceChildren();let gs=s.guests.filter(g=>!g.parent).flatMap(g=>[g,...s.guests.filter(c=>c.parent===g.id)]);for(let g of gs.filter(g=>name(g).toLowerCase().includes(search.toLowerCase()))){let p=s.guests.find(p=>p.id===g.parent);row(list,(p?'↳ ':'')+name(g),(p?'＋1 к '+name(p)+' · ':'')+(p?.answer==='Нет'?'Основной гость отказался':g.answer||'Ждём ответ'),tableLabel(g),()=>guest(g))}}inp.oninput=()=>{search=inp.value;show()};show()}
+if(tab==='Подрядчики'){el.append(action('＋ Подрядчик',()=>vendor()));for(let [title,vs] of [['Договорились',booked],['В планах без брони',plans]]){html('h2',title,el);vs.filter(v=>due(v)>0).forEach(v=>row(el,v.name,v.service,money(due(v)),()=>card(v)))}let other=s.vendors.filter(v=>due(v)===0);if(other.length){let details=html('details','',el);html('summary','Без остатка к оплате · '+other.length,details);other.forEach(v=>row(details,v.name,v.service,paid(v)>0?'Оплачено':'Цена не указана',()=>card(v)))}}
+if(tab==='Итоги'){html('div','Оплачено <strong>'+money(paidTotal())+'</strong><br>Бюджет '+money(s.budget)+' · Свободно '+money(s.budget-s.vendors.reduce((n,v)=>n+v.total,0)-standaloneTotal()),el).className='card';html('p','Подтвердили участие: '+confirmedGuests()+' · Выполнено задач: '+s.tasks.filter(t=>t.status==='Готово').length,el);html('h2','Переводы по датам',el);transfers(el,s.payments,true)}
+if(tab==='Задачи'){el.append(action('＋ Задача',()=>task()));for(let done of [false,true]){html('h2',done?'Выполненные':'Открытые',el);for(let t of s.tasks.filter(x=>(x.status==='Готово')===done)){let wrap=html('div','',el);wrap.style='display:flex;gap:6px';wrap.append(action(done?'☑':'☐',()=>change(()=>t.status=done?'Не начато':'Готово')));row(wrap,t.name,[date(t.due),({'Жених':cfg.firstName,'Невеста':cfg.secondName})[t.owner]||t.owner].filter(Boolean).join(' · '),'',()=>task(t))}}}
+if(tab==='День свадьбы'){el.append(action('＋ Этап',()=>eventForm()));s.day.forEach(t=>row(el,t.name,[t.place,t.detail].filter(Boolean).join(' · '),t.time,()=>eventForm(t)))}
+if(tab==='Доп. информация'){
+ let fields=[['firstName','Имя первого партнёра','text'],['secondName','Имя второго партнёра','text'],['date','Дата свадьбы','date'],['time','Время начала','time'],['city','Город','text'],['venue','Площадка или зал','text']];
+ for(let [key,label] of fields)html('p','<small>'+esc(label)+'</small>'+esc(key==='date'?date(cfg[key]):cfg[key]),el);
+ el.append(action('Изменить данные',()=>form('Данные свадьбы',fields.map(([k,l,t])=>[k,l,cfg[k],t,true]),v=>s.settings={...s.settings,...v}),'primary'));el.append(action('Названия разделов',()=>form('Названия разделов',tabs.map((key,i)=>['tab'+i,key,sectionName(key),'text',true]),v=>{let labels=tabs.map((_,i)=>v['tab'+i].trim());if(labels.some(n=>!n)||new Set(labels).size!==tabs.length)throw Error('Введите разные названия для всех разделов.');s.settings={...s.settings,sectionNames:Object.fromEntries(tabs.map((key,i)=>[key,labels[i]]))}})))
+}
+if(tab==='Рассадка'){let items=layout(),m=html('div','',el);m.className='map';
+ function manage(t){let a=pop(tableName(t));let gs=s.guests.filter(g=>g.table!==''&&g.table!=null&&String(g.table)===String(t.n));
+ a.append(action('Переименовать',()=>form('Название',[['title','Название на схеме',tableName(t),'text',true]],v=>{if(!v.title.trim())throw Error('Введите название');s.layout=items.map(z=>z.n===t.n?{...z,title:v.title.trim()}:z)})));
+ if(t.n!==0)a.append(action('Удалить стол',()=>confirmRemoval('Удалить стол?',tableName(t)+'. Гости останутся в списке без номера стола.',()=>{s.layout=items.filter(z=>z.n!==t.n);gs.forEach(g=>g.table='')})));
+ html('h2','Гости',a);if(!gs.length)html('p','Пока свободен',a);gs.forEach(g=>row(a,name(g),g.meal,g.answer,()=>guest(g)))}
+ for(let t of items){let b=action(tableName(t),()=>manage(t),'table'+(t.n===0?' head':''));m.append(b);
+ function pos(x,y){b.style.left=x+'%';b.style.top=y+'%'}pos(t.x,t.y);
+ b.onpointerdown=e=>{let startX=e.clientX,startY=e.clientY,x=t.x,y=t.y,drag=false;b.setPointerCapture(e.pointerId);
+ b.onpointermove=v=>{if(Math.hypot(v.clientX-startX,v.clientY-startY)>5)drag=true;if(!drag)return;
+ x=Math.max(0,Math.min(100*(1-b.offsetWidth/m.clientWidth),t.x+(v.clientX-startX)*100/m.clientWidth));y=Math.max(0,Math.min(100*(1-b.offsetHeight/m.clientHeight),t.y+(v.clientY-startY)*100/m.clientHeight));pos(x,y)};
+ b.onpointercancel=()=>{b.onpointermove=null;pos(t.x,t.y)};
+ b.onpointerup=()=>{b.onpointermove=null;if(drag){b.onclick=e=>e.preventDefault();change(()=>s.layout=items.map(z=>z.n===t.n?{...z,x,y}:z))}}}}
+ html('p','Перетащите стол. Коснитесь названия, чтобы открыть гостей и настройки.',el);
+ el.append(action('＋ Стол',()=>{let n=Math.max(0,...items.map(t=>t.n))+1;change(()=>s.layout=[...items,{n,x:38,y:36}])}))}}
+async function start(){try{if(demo){try{s=JSON.parse(localStorage.getItem('wedding-preview-v1')||'null')||demo}catch{s=demo}$('#notice').textContent='Личный предпросмотр · изменения только на этом устройстве'}else{tg?.ready();let d=await read();s=d.state;rev=d.rev}render();if(!demo)setInterval(async()=>{if(busy||modal.open||document.hidden||document.activeElement?.id==='search')return;try{let d=await remote({op:'read',known:rev});if(d.state&&!busy&&!modal.open&&d.rev>rev){s=d.state;rev=d.rev;render()}}catch{}},30000)}catch(e){$('#notice').textContent=e.message}}start()
+</script></html>
